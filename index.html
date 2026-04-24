@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tính điểm trung bình học kì</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      padding: 24px;
+      color: #0f172a;
+    }
+
+    .box {
+      max-width: 1250px;
+      margin: auto;
+      background: white;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+
+    h2 {
+      margin-top: 0;
+      color: #1d4ed8;
+    }
+
+    .note {
+      color: #475569;
+      font-size: 14px;
+      line-height: 1.6;
+      background: #eff6ff;
+      padding: 12px;
+      border-radius: 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 1050px;
+      border-collapse: collapse;
+      background: white;
+    }
+
+    th, td {
+      border: 1px solid #94a3b8;
+      padding: 8px;
+      text-align: center;
+    }
+
+    th {
+      background: #e2f0d9;
+      color: #111827;
+      font-weight: bold;
+    }
+
+    th.main-title {
+      background: #fce4d6;
+    }
+
+    th.result-title {
+      background: #fff2cc;
+    }
+
+    td.subject {
+      text-align: left;
+      font-weight: bold;
+      background: #e2f0d9;
+      white-space: nowrap;
+    }
+
+    input {
+      width: 100%;
+      padding: 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-sizing: border-box;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+    }
+
+    .status {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      font-weight: bold;
+      color: #1e3a8a;
+    }
+
+    .warning {
+      color: #dc2626;
+    }
+
+    button {
+      margin-top: 16px;
+      margin-right: 8px;
+      padding: 11px 18px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #64748b;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    #result {
+      margin-top: 16px;
+      padding: 16px;
+      background: #fff2cc;
+      border-radius: 10px;
+      color: #78350f;
+      font-size: 20px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Tính điểm trung bình học kì</h2>
+
+    <p class="note">
+      Web hiện đầy đủ các môn theo chương trình mới. Học sinh tích chọn đúng <b>9 môn đang học</b>, không được dư hoặc thiếu.
+      Nhập điểm kiểm tra miệng, 15 phút, giữa kỳ, cuối kỳ để tự tính ĐTB môn.
+      Nếu đã có sẵn ĐTB môn thì nhập trực tiếp vào cột <b>ĐTB môn</b>, web sẽ ưu tiên dùng điểm đó.
+    </p>
+
+    <div id="selectedCount" class="status">Đã chọn: 0/9 môn</div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2">Chọn</th>
+            <th rowspan="2">Môn học</th>
+            <th colspan="6" class="main-title">Bài kiểm tra</th>
+            <th rowspan="2" class="result-title">ĐTB môn</th>
+          </tr>
+          <tr>
+            <th>Miệng 1</th>
+            <th>Miệng 2</th>
+            <th>15' 1</th>
+            <th>15' 2</th>
+            <th>Giữa kỳ</th>
+            <th>Cuối kỳ</th>
+          </tr>
+        </thead>
+        <tbody id="subjects"></tbody>
+      </table>
+    </div>
+
+    <button onclick="calc()">Tính điểm TB học kì</button>
+    <button class="secondary" onclick="resetAll()">Xóa tất cả</button>
+
+    <div id="result">Kết quả sẽ hiện ở đây</div>
+  </div>
+
+  <script>
+    const allSubjects = [
+      "Toán",
+      "Ngữ văn",
+      "Tiếng Anh",
+      "Lịch sử",
+      "Địa lí",
+      "Giáo dục kinh tế và pháp luật",
+      "Vật lí",
+      "Hóa học",
+      "Sinh học",
+      "Tin học",
+      "Công nghệ",
+      "Âm nhạc",
+      "Mĩ thuật",
+      "Giáo dục thể chất",
+      "Giáo dục quốc phòng và an ninh",
+      "Hoạt động trải nghiệm, hướng nghiệp",
+      "Nội dung giáo dục địa phương"
+    ];
+
+    function loadSubjects() {
+      const tbody = document.getElementById("subjects");
+      tbody.innerHTML = "";
+
+      allSubjects.forEach(subject => {
+        const row = `
+          <tr>
+            <td><input class="choose" type="checkbox" onchange="updateSelectedCount()"></td>
+            <td class="subject">${subject}</td>
+            <td><input class="m1 auto" type="number" step="0.1" min="0" max="10" oninput="autoCalcSubject(this)"></td>
+            <td><input class="m2 auto" type="number" step="0.1" min="0" max="10" oninput="autoCalcSubject(this)"></td>
+            <td><input class="p1 auto" type="number" step="0.1" min="0" max="10" oninput="autoCalcSubject(this)"></td>
+            <td><input class="p2 auto" type="number" step="0.1" min="0" max="10" oninput="autoCalcSubject(this)"></td>
+            <td><input class="gk auto" type="number" step="0.1" min="0" max="10" oninput="autoCalcSubject(this)"></td>
+            <td><input class="ck auto" type="number" step="0.1" min="0" max="10" oninput="autoCalcSubject(this)"></td>
+            <td><input class="tb" type="number" step="0.01" min="0" max="10" placeholder="ĐTB"></td>
+          </tr>
+        `;
+        tbody.innerHTML += row;
+      });
+    }
+
+    function updateSelectedCount() {
+      const selected = document.querySelectorAll(".choose:checked").length;
+      const selectedCount = document.getElementById("selectedCount");
+      selectedCount.innerText = "Đã chọn: " + selected + "/9 môn";
+
+      if (selected !== 9) {
+        selectedCount.classList.add("warning");
+      } else {
+        selectedCount.classList.remove("warning");
+      }
+    }
+
+    function validScore(score) {
+      return score >= 0 && score <= 10;
+    }
+
+    function getNumber(input) {
+      return input.value === "" ? null : Number(input.value);
+    }
+
+    function autoCalcSubject(input) {
+      const row = input.closest("tr");
+      const tbInput = row.querySelector(".tb");
+      const inputs = [
+        { el: row.querySelector(".m1"), weight: 1 },
+        { el: row.querySelector(".m2"), weight: 1 },
+        { el: row.querySelector(".p1"), weight: 1 },
+        { el: row.querySelector(".p2"), weight: 1 },
+        { el: row.querySelector(".gk"), weight: 2 },
+        { el: row.querySelector(".ck"), weight: 3 }
+      ];
+
+      let total = 0;
+      let totalWeight = 0;
+
+      for (const item of inputs) {
+        const score = getNumber(item.el);
+        if (score !== null) {
+          if (!validScore(score)) {
+            tbInput.value = "";
+            return;
+          }
+          total += score * item.weight;
+          totalWeight += item.weight;
+        }
+      }
+
+      if (totalWeight === 0) {
+        tbInput.value = "";
+        return;
+      }
+
+      tbInput.value = (total / totalWeight).toFixed(2);
+    }
+
+    function calcSubjectAverage(row, subjectName) {
+      const tbInput = row.querySelector(".tb");
+      let tb = getNumber(tbInput);
+
+      if (tb !== null) {
+        if (!validScore(tb)) {
+          alert("ĐTB môn " + subjectName + " phải từ 0 đến 10");
+          return null;
+        }
+        return tb;
+      }
+
+      const inputs = [
+        { el: row.querySelector(".m1"), weight: 1, name: "Miệng 1" },
+        { el: row.querySelector(".m2"), weight: 1, name: "Miệng 2" },
+        { el: row.querySelector(".p1"), weight: 1, name: "15 phút 1" },
+        { el: row.querySelector(".p2"), weight: 1, name: "15 phút 2" },
+        { el: row.querySelector(".gk"), weight: 2, name: "Giữa kỳ" },
+        { el: row.querySelector(".ck"), weight: 3, name: "Cuối kỳ" }
+      ];
+
+      let total = 0;
+      let totalWeight = 0;
+
+      for (const item of inputs) {
+        const score = getNumber(item.el);
+        if (score !== null) {
+          if (!validScore(score)) {
+            alert("Điểm " + item.name + " của môn " + subjectName + " phải từ 0 đến 10");
+            return null;
+          }
+          total += score * item.weight;
+          totalWeight += item.weight;
+        }
+      }
+
+      if (totalWeight === 0) {
+        alert("Môn " + subjectName + " chưa có điểm. Hãy nhập điểm kiểm tra hoặc nhập ĐTB môn.");
+        return null;
+      }
+
+      tb = total / totalWeight;
+      tbInput.value = tb.toFixed(2);
+      return tb;
+    }
+
+    function calc() {
+      const rows = document.querySelectorAll("#subjects tr");
+      const selectedRows = Array.from(rows).filter(row => row.querySelector(".choose").checked);
+
+      if (selectedRows.length !== 9) {
+        alert("Bạn phải chọn đúng 9 môn. Hiện tại đang chọn " + selectedRows.length + " môn.");
+        return;
+      }
+
+      let sum = 0;
+
+      for (const row of selectedRows) {
+        const subjectName = row.querySelector(".subject").innerText;
+        const tb = calcSubjectAverage(row, subjectName);
+
+        if (tb === null) return;
+        sum += tb;
+      }
+
+      const avg = sum / 9;
+      document.getElementById("result").innerText = "Điểm trung bình học kì: " + avg.toFixed(2);
+    }
+
+    function resetAll() {
+      document.querySelectorAll("input").forEach(input => {
+        if (input.type === "checkbox") input.checked = false;
+        else input.value = "";
+      });
+      updateSelectedCount();
+      document.getElementById("result").innerText = "Kết quả sẽ hiện ở đây";
+    }
+
+    loadSubjects();
+  </script>
+</body>
+</html>
